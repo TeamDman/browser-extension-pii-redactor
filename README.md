@@ -34,6 +34,8 @@ Lines without `=>` redact the needle to an empty string.
 
 Use **Refresh** in the popup after changing rules or when the current page needs a fresh pass.
 
+The popup warns when a site in the Sites list is not covered by the extension's `content_scripts.matches` entries in `manifest.json`. Add the domain there, reload the extension, and reload affected tabs.
+
 ## Targeted Redaction
 
 Reload this repository as the unpacked extension after changing `manifest.json`.

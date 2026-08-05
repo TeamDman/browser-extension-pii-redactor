@@ -21,10 +21,15 @@ const elements = {
   refresh: document.querySelector("#refresh"),
   zapNextClick: document.querySelector("#zap-next-click"),
   clearZaplist: document.querySelector("#clear-zaplist"),
-  status: document.querySelector("#status")
+  status: document.querySelector("#status"),
+  sitesWarning: document.querySelector("#sites-warning")
 };
 
+const manifestMatchPatterns = getManifestMatchPatterns();
+
 hydrate();
+
+elements.sites.addEventListener("input", updateSitesWarning);
 
 elements.form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -82,7 +87,67 @@ async function hydrate() {
   elements.sites.value = (Array.isArray(config.sites) ? config.sites : []).join("\n");
   elements.rules.value = stringifyRules(config.rules);
   elements.zapThreshold.value = String(clampZapMatchThreshold(config.zapMatchThreshold));
+  updateSitesWarning();
   setStatus("Ready.");
+}
+
+function getManifestMatchPatterns() {
+  const manifest = chrome.runtime.getManifest();
+
+  return (manifest.content_scripts || []).flatMap((contentScript) => (
+    Array.isArray(contentScript.matches) ? contentScript.matches : []
+  ));
+}
+
+function updateSitesWarning() {
+  const unsupportedSites = parseLines(elements.sites.value)
+    .filter((site) => !isSiteCoveredByManifest(site));
+
+  if (unsupportedSites.length === 0) {
+    elements.sitesWarning.hidden = true;
+    elements.sitesWarning.textContent = "";
+    return;
+  }
+
+  elements.sitesWarning.textContent = [
+    `Not covered by manifest.json content-script matches: ${unsupportedSites.join(", ")}.`,
+    "Edit manifest.json, reload the extension, and reload the affected tabs."
+  ].join(" ");
+  elements.sitesWarning.hidden = false;
+}
+
+function isSiteCoveredByManifest(site) {
+  const normalizedSite = normalizeSiteHost(site);
+
+  if (!normalizedSite) {
+    return true;
+  }
+
+  return manifestMatchPatterns.some((pattern) => matchPatternCoversHost(pattern, normalizedSite));
+}
+
+function normalizeSiteHost(site) {
+  return String(site || "")
+    .trim()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
+    .replace(/\/.*$/, "")
+    .toLowerCase();
+}
+
+function matchPatternCoversHost(pattern, site) {
+  if (pattern === "<all_urls>") {
+    return true;
+  }
+
+  const match = String(pattern).match(/^[a-z][a-z0-9+.-]*:\/\/(\*\.)?([^/*]+)(?:\/|$)/i);
+  if (!match) {
+    return false;
+  }
+
+  const patternHost = match[2].toLowerCase();
+  const includesSubdomains = Boolean(match[1]);
+
+  return site === patternHost || (includesSubdomains && site.endsWith(`.${patternHost}`));
 }
 
 function loadConfig() {
