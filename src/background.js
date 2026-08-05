@@ -10,7 +10,11 @@
       contexts: ["all"],
       documentUrlPatterns: [
         "https://chatgpt.com/*",
-        "https://*.chatgpt.com/*"
+        "https://*.chatgpt.com/*",
+        "https://portal.azure.com/*",
+        "https://*.portal.azure.com/*",
+        "https://dev.azure.com/*",
+        "https://*.dev.azure.com/*"
       ]
     }, () => {
       chrome.runtime.lastError;

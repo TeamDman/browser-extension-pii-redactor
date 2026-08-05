@@ -16,7 +16,11 @@
     {
       "matches": [
         "https://chatgpt.com/*",
-        "https://*.chatgpt.com/*"
+        "https://*.chatgpt.com/*",
+        "https://portal.azure.com/*",
+        "https://*.portal.azure.com/*",
+        "https://dev.azure.com/*",
+        "https://*.dev.azure.com/*"
       ],
       "js": ["src/content.js"],
       "run_at": "document_start",
